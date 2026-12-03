@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImportDirectoryBuildProps>false</ImportDirectoryBuildProps></PropertyGroup>
+ <ItemGroup><Compile Include="../../src/Core/Calculations/Calculations.cs"/><Compile Include="../../src/Core/Calculations/PipeMetrics.cs"/><Compile Include="../../src/Core/Calculations/PipeChecks.cs"/><Compile Include="../../src/Core/Norms/Sp30.cs"/><Compile Include="../../src/Core/Calculations/DemandNetwork.cs"/><Compile Include="../../src/Core/Calculations/ConsumerTemplate.cs"/></ItemGroup>
+</Project>

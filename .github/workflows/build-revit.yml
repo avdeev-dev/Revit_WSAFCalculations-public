@@ -1,0 +1,39 @@
+name: Build WFAS_Calculations (Revit 2024-2027)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Revit ${{ matrix.revit }}
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        revit: ['2024', '2025', '2026', '2027']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Calculation regression checks
+        shell: pwsh
+        run: |
+          dotnet run --project tests/Calculations/Checks.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Calculation checks failed' }
+      - name: Compile and package (no installation)
+        shell: pwsh
+        env:
+          REVIT_YEAR: ${{ matrix.revit }}
+        run: ./tools/ci-build.ps1 -RevitVersion $env:REVIT_YEAR
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: WFAS_Calculations-Revit${{ matrix.revit }}
+          path: ci-output/
+          if-no-files-found: error

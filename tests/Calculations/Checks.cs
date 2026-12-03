@@ -1,0 +1,6 @@
+using System;
+using WFAS.Calculations;
+class Checks {
+ static void Near(double a,double b,double eps=1e-8){if(double.IsNaN(a)||Math.Abs(a-b)>eps)throw new Exception(a+" != "+b);}
+ static void Main(){Near(Calc.Velocity(1,100),0.12732395447351627);Near(Calc.Volume(100,10),78.53981633974483);Near(PipeMetrics.Surface(100,10),Math.PI);Near(PipeMetrics.Insulation(100,20,10),0.075398223686155);Near(PipeMetrics.AbsoluteSlope(10,-0.2).Value,0.02);if(PipeMetrics.AbsoluteSlope(0,1)!=null)throw new Exception("Vertical");Near(Calc.Head(Calc.Pressure(10,1000),1000),10);Near(Calc.Heating(1,1000,4.186,50),209.3);try{Calc.Velocity(1,0);throw new Exception("Invalid diameter accepted");}catch(ArgumentOutOfRangeException){} Near(PipeChecks.Limit(CheckMode.PublicWater, null).Value,1.5);Near(PipeChecks.Limit(CheckMode.HangingRain,null).Value,5);Near(PipeChecks.Limit(CheckMode.NonCalculatedDrain,100).Value,10);if(PipeChecks.Evaluate(CheckMode.PublicWater,1.6,1.5)!="Замечание"||PipeChecks.Evaluate(CheckMode.HangingRain,5,5)!="Критерий выполнен"||PipeChecks.Evaluate(CheckMode.None,1,1)=="Критерий выполнен"||PipeChecks.Evaluate(CheckMode.PublicWater,null,1.5)=="Критерий выполнен")throw new Exception("Check status");NetworkChecks.Run();TemplateChecks.Run();Console.WriteLine("PASS");}
+}
