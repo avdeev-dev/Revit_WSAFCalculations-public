@@ -28,10 +28,10 @@ namespace WFAS.Calculations {
    return a;
   }
   internal static void Activate(string path,string year){Validate(path,year); if(Active!=path){Previous=Active??Initial;Active=path;}}
-  internal static Result Run(string name,ExternalCommandData data,ref string message,ElementSet elements){try{var a=Validate(Active??Initial,data.Application.Application.VersionNumber); var cmd=(IExternalCommand)Activator.CreateInstance(a.GetType("WFAS.Calculations."+name,true));return cmd.Execute(data,ref message,elements);}catch(Exception ex){message=ex.ToString();return Result.Failed;}}
+  internal static Result Run(string name,ExternalCommandData data,ref string message,ElementSet elements){if(WFAS.Update.Revit.VersionedPort.Active)return WFAS.Update.Revit.VersionedPort.Run("WFAS.Calculations."+name,data,ref message,elements);try{var a=Validate(Active??Initial,data.Application.Application.VersionNumber); var cmd=(IExternalCommand)Activator.CreateInstance(a.GetType("WFAS.Calculations."+name,true));return cmd.Execute(data,ref message,elements);}catch(Exception ex){message=ex.ToString();return Result.Failed;}}
  }
  [Transaction(TransactionMode.ReadOnly)] public sealed class VersionCommand:IExternalCommand {
-  public Result Execute(ExternalCommandData data,ref string message,ElementSet elements){try{
+  public Result Execute(ExternalCommandData data,ref string message,ElementSet elements){if(WFAS.Update.Revit.VersionedPort.Active)return WFAS.Update.Revit.VersionedPort.Show();try{
    string year=data.Application.Application.VersionNumber;
    if(WFAS.HotUpdate.PublicReleaseCatalog.LocalChannel(WFAS.HotUpdate.PublicProduct.Calculations,year)!=WFAS.HotUpdate.ReleaseChannel.Alpha) { TaskDialog.Show("ВКиПТ Расчеты","Локальная активация доступна только в режиме разработчика."); return Result.Cancelled; }
    string root=Dispatch.Root(year); Directory.CreateDirectory(root);

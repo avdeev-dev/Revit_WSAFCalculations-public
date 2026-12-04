@@ -1,0 +1,7 @@
+<Project>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>WFASHotContractSchema</_Parameter1><_Parameter2>1</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>WFASHotContractProduct</_Parameter1><_Parameter2>WFAS_Calculations</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>WFASHotContractRevision</_Parameter1><_Parameter2>2</_Parameter2></AssemblyAttribute>
+  </ItemGroup>
+</Project>
