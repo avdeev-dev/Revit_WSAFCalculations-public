@@ -1,0 +1,18 @@
+{
+  "product": "WFAS_Calculations",
+  "repository": "avdeev-dev/Revit_WSAFCalculations-public",
+  "commit": "f4567107272a3b3363d3d5778c76c5ac064c2e02",
+  "run": 47425106062,
+  "artifact": "WFAS_Calculations-Update2-Revit",
+  "version": "0.6.6",
+  "loaderVersion": "0.6.6",
+  "contract": 2,
+  "folder": "WFAS_Calculations",
+  "addin": "WFAS_Calculations.addin",
+  "addinId": "c6af4b19-b21e-4f07-a98c-1e5b8c39e52a",
+  "bootstrap": "WFAS.Calculations.Bootstrap",
+  "loader": "WFAS.Calculations.Loader",
+  "core": "WFAS.Calculations.Core",
+  "key": "WFAS.Calculations.Update2",
+  "workflowId": 441396850
+}
