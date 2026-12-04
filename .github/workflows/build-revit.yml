@@ -1,6 +1,8 @@
 name: Build WFAS_Calculations (Revit 2024-2027)
 on:
   workflow_dispatch:
+  push:
+    branches: ['dev/hot-update-lite-build-baseline-candidate']
 permissions:
   contents: read
 jobs:
@@ -10,7 +12,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix:
         revit: ['2024', '2025', '2026', '2027']
     steps:
