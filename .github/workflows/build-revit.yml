@@ -33,7 +33,29 @@ jobs:
         shell: pwsh
         env:
           REVIT_YEAR: ${{ matrix.revit }}
-        run: ./tools/ci-build.ps1 -RevitVersion $env:REVIT_YEAR
+        run: |
+          ./tools/ci-build.ps1 -RevitVersion $env:REVIT_YEAR
+          if ($LASTEXITCODE -ne 0) { throw 'Calculations package build failed' }
+          $zip = Get-ChildItem "ci-output/WFAS_Calculations_v*_Revit${{ matrix.revit }}.zip" | Select-Object -First 1
+          if (!$zip) { throw 'Package ZIP missing' }
+          $shaLine = Get-Content 'ci-output/SHA256.txt' | Select-Object -First 1
+          $expected = ($shaLine -split '\s+')[0].ToUpperInvariant()
+          $actual = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+          if ($expected -ne $actual) { throw 'Package ZIP SHA256 mismatch' }
+          $verify = Join-Path $env:RUNNER_TEMP 'calculations-package-check'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $verify -Force
+          $manifest = Join-Path $verify 'SHA256SUMS.txt'
+          if (!(Test-Path $manifest)) { throw 'Package SHA256SUMS.txt missing' }
+          foreach ($line in Get-Content $manifest) {
+            $parts = $line -split '\|',2
+            if ($parts.Length -ne 2) { throw 'Malformed package hash manifest' }
+            $file = Join-Path $verify $parts[1]
+            if (!(Test-Path $file)) { throw "Manifest file missing: $($parts[1])" }
+            $fileHash = (Get-FileHash $file -Algorithm SHA256).Hash.ToUpperInvariant()
+            if ($fileHash -ne $parts[0].ToUpperInvariant()) { throw "Package file SHA256 mismatch: $($parts[1])" }
+          }
+          if (!(Test-Path (Join-Path $verify 'WFAS_Calculations/WFAS.Calculations.Core.dll'))) { throw 'Core DLL missing' }
+          if (!(Test-Path (Join-Path $verify 'WFAS_Calculations/WFAS.Calculations.Loader.dll'))) { throw 'Loader DLL missing' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: WFAS_Calculations-Revit${{ matrix.revit }}
