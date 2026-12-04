@@ -1,0 +1,11 @@
+{
+  "product": "WFAS_Calculations",
+  "bootstrap": "WFAS.Calculations.Bootstrap",
+  "loader": "WFAS.Calculations.Loader",
+  "core": "WFAS.Calculations.Core",
+  "coreProject": "src/Core/WFAS.Calculations.Core.csproj",
+  "loaderProject": "src/Loader/WFAS.Calculations.Loader.csproj",
+  "coreOutput": "src/Core/bin/Release",
+  "addin": "WFAS_Calculations.addin",
+  "installFolder": "WFAS_Calculations"
+}
