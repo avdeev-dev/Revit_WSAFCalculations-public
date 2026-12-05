@@ -1,0 +1,5 @@
+{
+  "next": "0.6.7",
+  "coreProject": "src/Core/WFAS.Calculations.Core.csproj",
+  "coreOutput": "src/Core/bin/Release"
+}
