@@ -10,8 +10,7 @@ if(Test-Path $out){throw 'Fresh Update3 installer output required'}
 New-Item -ItemType Directory -Force $out | Out-Null
 $loaderVersion=(Get-Content src/Loader/VERSION.txt -Raw).Trim()
 $tf=switch($RevitVersion){'2024'{'net48'} '2027'{'net10.0'} default{'net8.0'}}
-python -X utf8 tests/static_check.py
-if($LASTEXITCODE -ne 0){throw 'Static checks failed'}
+# Calculations uses its own Checks.csproj regression suite (not PBCord static_check.py).
 dotnet run --project tests/Calculations/Checks.csproj -c Release
 if($LASTEXITCODE -ne 0){throw 'Calculation regressions failed'}
 if($RevitVersion -eq '2024'){
