@@ -69,6 +69,8 @@ $zipTemp=Join-Path $outRoot "WFAS_Calculations_${version}_Update3_FirstInstall_R
 Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zipTemp -Force
 python tools/update3/verify_outer.py $zipTemp
 if($LASTEXITCODE -ne 0){throw 'Outer first-install package verification failed'}
+python tools/update3/test_installer.py $zipTemp 'WFAS_Calculations' 'WFAS_Calculations' 'WFAS.Calculations.Bootstrap.dll' $RevitVersion
+if($LASTEXITCODE -ne 0){throw 'Windows first-install BAT acceptance failed'}
 $zip=Join-Path $out (Split-Path $zipTemp -Leaf)
 Copy-Item $zipTemp $zip
 Remove-Item $zipTemp -Force
