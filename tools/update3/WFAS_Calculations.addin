@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns><AddIn Type="Application"><Name>ВКиПТ Расчеты</Name><Assembly>WFAS_Calculations\WFAS.Calculations.Bootstrap.dll</Assembly><AddInId>c6af4b19-b21e-4f07-a98c-1e5b8c39e52a</AddInId><FullClassName>WFAS.Calculations.Bootstrap.Update3.UnifiedBootstrapApp</FullClassName><VendorId>WFAS</VendorId><VendorDescription>WFAS Calculations</VendorDescription></AddIn></RevitAddIns>
