@@ -31,6 +31,8 @@ static class Program
             checkedCount++;state=new UpdateViewState("WFAS_Tools","4.5.16","Stable","—","Проверка","12 / 50 МиБ","Сегодня",true,false,false);
         },()=>installed++,()=>{},channel=>{changed++;state=new UpdateViewState("WFAS_Tools","4.5.16",channel,"4.5.17","Доступно","12 / 50 МиБ","Сегодня",false,true,true,"Stable");});
         try{
+            Assert(Walk<TextBlock>(window).Any(t=>t.Text.Contains("Горячее обновление")&&t.Text.Contains("безопасный момент простоя")),"hot update explanation and safe-idle trigger");
+            Assert(Walk<TextBlock>(window).Any(t=>t.Text.Contains("Bootstrap, Loader")&&t.Text.Contains("полной миграции")),"loader/bootstrap full migration explanation");
             var buttons=Walk<Button>(window).ToDictionary(b=>b.Content.ToString());
             var selector=Walk<ComboBox>(window).Single(x=>x.Items.Contains("Stable"));
             Assert(selector.IsEnabled&&(string)selector.SelectedItem=="Stable","stable channel selected by default");
