@@ -18,6 +18,14 @@ static class Program
     static int Main()
     {
         int checkedCount=0,installed=0,changed=0;
+        foreach(var id in new[]{"Basic","Model","Check","Network","Demand","Smart","Update","Developer"})
+            foreach(var size in new[]{16,32})
+                foreach(bool dark in new[]{false,true}){
+                    var icon=WFAS.Calculations.FluentRibbonIcons.Get(id,size,dark);
+                    Assert(icon!=null&&icon.PixelWidth==size&&icon.PixelHeight==size,"Fluent icon "+id+" "+size+" "+(dark?"dark":"light"));
+                    var pixels=new byte[size*size*4];icon.CopyPixels(pixels,size*4,0);
+                    Assert(Enumerable.Range(0,size*size).Any(i=>pixels[i*4+3]!=0),"visible vector pixels "+id+" "+size+" "+(dark?"dark":"light"));
+                }
         var state=new UpdateViewState("WFAS_Tools","4.5.16","Stable","4.5.17","Доступно","12 / 50 МиБ","Сегодня",false,true,true);
         var window=new UpdateWindow(IntPtr.Zero,()=>state,()=>{
             checkedCount++;state=new UpdateViewState("WFAS_Tools","4.5.16","Stable","—","Проверка","12 / 50 МиБ","Сегодня",true,false,false);
