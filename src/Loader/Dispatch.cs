@@ -45,52 +45,52 @@ namespace WFAS.Calculations {
   static string PointerValue(string path,string year) {
    string initial=Path.GetFullPath(Initial);
    if(Path.GetFullPath(path).Equals(initial,StringComparison.OrdinalIgnoreCase))return "@installed";
-   string root=Path.GetFullPath(Root(year));
-   if(!IsChild(path,root))throw new InvalidDataException("Активное ядро находится вне хранилища WFAS_Calculations.");
-   return Path.GetRelativePath(root,path).Replace(Path.DirectorySeparatorChar,'/');
+   string root=Path.GetFullPath(Root(year)).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;
+   string full=Path.GetFullPath(path);
+   if(!full.StartsWith(root,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Активное ядро находится вне хранилища WFAS_Calculations.");
+   return full.Substring(root.Length).Replace(Path.DirectorySeparatorChar,'/');
   }
   static string ResolvePointer(string value,string year) {
    if(value=="@installed")return Path.GetFullPath(Initial);
    if(string.IsNullOrWhiteSpace(value)||value.Length>400||value.Contains("..")||Path.IsPathRooted(value))
     throw new InvalidDataException("Некорректный указатель версии.");
-   string root=Path.GetFullPath(Root(year));
+   string root=Path.GetFullPath(Root(year)).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;
    string path=Path.GetFullPath(Path.Combine(root,value.Replace('/',Path.DirectorySeparatorChar)));
-   if(!IsChild(path,root))throw new InvalidDataException("Указатель версии выходит за пределы хранилища.");
+   if(!path.StartsWith(root,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Указатель версии выходит за пределы хранилища.");
    VerifyReady(path,year);
    return path;
   }
-  static void WritePointer(string path,string value) {
-   string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
-   try {
-    using(var f=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
-     var bytes=Encoding.ASCII.GetBytes(value+"\n");f.Write(bytes,0,bytes.Length);f.Flush(true);
-    }
-    if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);
-   } finally {if(File.Exists(temp))File.Delete(temp);}
-  }
   static void Persist(string year,string active,string previous) {
    string root=Root(year);Directory.CreateDirectory(root);Ordinary(root);
-   WritePointer(Path.Combine(root,"active.txt"),PointerValue(active,year));
-   WritePointer(Path.Combine(root,"previous.txt"),previous==null?"-":PointerValue(previous,year));
+   string state=Path.Combine(root,"state.txt"),temp=state+"."+Guid.NewGuid().ToString("N")+".tmp";
+   string value="WFAS-CALC-STATE-1\n"+PointerValue(active,year)+"\n"+(previous==null?"-":PointerValue(previous,year))+"\n";
+   try {
+    using(var f=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+     var bytes=Encoding.ASCII.GetBytes(value);f.Write(bytes,0,bytes.Length);f.Flush(true);
+    }
+    if(File.Exists(state))File.Replace(temp,state,null);else File.Move(temp,state);
+   } finally {if(File.Exists(temp))File.Delete(temp);}
   }
   internal static void Initialize(string year) {
    Active=Path.GetFullPath(Initial);Previous=null;
+   string root=Root(year),state=Path.Combine(root,"state.txt");
    try {
-    string root=Root(year);Ordinary(root);
-    string a=Path.Combine(root,"active.txt"),p=Path.Combine(root,"previous.txt");
-    if(File.Exists(a)) {
-     string value=File.ReadAllText(a,Encoding.ASCII).Trim();
-     Active=ResolvePointer(value,year);
-     if(!Active.Equals(Path.GetFullPath(Initial),StringComparison.OrdinalIgnoreCase))Validate(Active,year);
+    Ordinary(root);
+    if(!File.Exists(state))return;
+    Ordinary(state);
+    var rows=File.ReadAllLines(state,Encoding.ASCII);
+    if(rows.Length!=3||rows[0]!="WFAS-CALC-STATE-1"||rows[2].Length==0)
+     throw new InvalidDataException("Некорректное состояние версий.");
+    string active=ResolvePointer(rows[1],year);
+    string previous=rows[2]=="-"?null:ResolvePointer(rows[2],year);
+    if(!active.Equals(Path.GetFullPath(Initial),StringComparison.OrdinalIgnoreCase))Validate(active,year);
+    if(previous!=null&&!previous.Equals(Path.GetFullPath(Initial),StringComparison.OrdinalIgnoreCase)) {
+     try{Validate(previous,year);}catch(Exception ex){System.Diagnostics.Trace.WriteLine("WFAS_Calculations: предыдущая версия не принята для отката. "+ex);previous=null;}
     }
-    if(File.Exists(p)) {
-     string value=File.ReadAllText(p,Encoding.ASCII).Trim();
-     Previous=value=="-"?null:ResolvePointer(value,year);
-     if(Previous!=null&&!Previous.Equals(Path.GetFullPath(Initial),StringComparison.OrdinalIgnoreCase))Validate(Previous,year);
-    }
+    Active=active;Previous=previous;
    } catch(Exception ex) {
     Active=Path.GetFullPath(Initial);Previous=null;
-    System.Diagnostics.Trace.WriteLine("WFAS_Calculations: сохранённый указатель версии не принят; используется установленное ядро. "+ex);
+    System.Diagnostics.Trace.WriteLine("WFAS_Calculations: сохранённое состояние версий не принято; используется установленное ядро. "+ex);
    }
   }
   internal static Assembly Validate(string path,string year) {
