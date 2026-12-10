@@ -105,6 +105,26 @@ function Migration([string]$Channel,[string]$Destination){
     Copy-Item "$source/$stem.zip" "$folder/seed.zip"
     Copy-Item "$source/$stem-release.txt" "$folder/seed-release.txt"
     if($Channel -eq 'Alpha'){"Alpha" | Set-Content "$folder/seed-alpha.opt-in" -Encoding ascii}
+    foreach($guide in @('CMD-INSTALL-RU.txt','CMD-MIGRATION-RU.txt')){
+        $text=(Get-Content "tools/update2/$guide" -Raw).Replace('__REVIT_YEAR__',$RevitVersion)
+        if($text.Contains('__REVIT_YEAR__')){throw "Unresolved Revit year in $guide"}
+        Set-Content (Join-Path $Destination $guide) $text -Encoding utf8
+    }
+    Copy-Item 'tools/update2/README-RU.txt' $Destination
+    Set-Content (Join-Path $Destination 'revit_version.txt') $RevitVersion -Encoding ascii
+    @("Product=$($p.product)","Version=$v","LoaderVersion=$lv","BootstrapVersion=2.1.0",
+      "Revit=$RevitVersion","Commit=$commit","Channel=$Channel","DefaultChannel=Stable",
+      "EmployeeRollout=false","InstallMode=Update2.1 Bootstrap migration",
+      "HotUpdate=compatible Core-only at verified safe idle; otherwise next Revit start",
+      "LoaderOrBootstrapChange=full migration with Revit closed") |
+      Set-Content (Join-Path $Destination 'BUILD_INFO.txt') -Encoding ascii
+    $rows=Get-ChildItem $Destination -File -Recurse | Sort-Object FullName | ForEach-Object {
+        $relative=[IO.Path]::GetRelativePath($Destination,$_.FullName).Replace('/','\\')
+        "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)|$relative"
+    }
+    $rows | Set-Content (Join-Path $Destination 'SHA256SUMS.txt') -Encoding ascii
+    python tools/update2/test_cmd_guides.py $Destination $RevitVersion $Channel
+    if($LASTEXITCODE -ne 0){throw "CMD migration guide/package verification failed: $Channel"}
 }
 Migration 'Stable' "$out/MIGRATION_STABLE_DEFAULT"
 Migration 'Alpha' "$out/MIGRATION_ALPHA_OPT_IN"
