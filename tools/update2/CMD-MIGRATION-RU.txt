@@ -1,0 +1,66 @@
+WFAS_Calculations 0.6.8 — CMD migration from legacy Loader to Update 2.1 Bootstrap
+Revit __REVIT_YEAR__
+
+Use this guide ONLY for an existing legacy WFAS_Calculations installation whose current .addin manifest points to WFAS.Calculations.Loader.dll and whose folder contains the matching Loader/Core pair. It performs a one-time Bootstrap migration. It does not update an existing Bootstrap installation.
+
+Close every Revit process. Open ordinary cmd.exe without elevation. Enter commands one line at a time. If any STOP/ERROR appears or a command fails, stop. Do not delete files or continue after a failed copy/move.
+
+Change only WFAS_ROOT to the IT-controlled read-only network share. The source must be the Stable-default MIGRATION_STABLE_DEFAULT folder from the artifact for the exact Revit year.
+
+REM BEGIN CMD
+set "WFAS_YEAR=__REVIT_YEAR__"
+set "WFAS_ROOT=\\SERVER\WFAS\InitialInstall"
+set "WFAS_SOURCE=%WFAS_ROOT%\Revit%WFAS_YEAR%\WFAS_Calculations\MIGRATION_STABLE_DEFAULT"
+set "WFAS_DEST=%APPDATA%\Autodesk\Revit\Addins\%WFAS_YEAR%"
+set "WFAS_PLUGIN=%WFAS_DEST%\WFAS_Calculations"
+set "WFAS_STAGE=%WFAS_DEST%\.WFAS_CMD_Calculations_Migration_%WFAS_YEAR%"
+set "WFAS_BACKUP=%WFAS_DEST%\WFAS_Calculations.addin.legacy.bak"
+REM END CMD
+
+REM BEGIN PREFLIGHT
+if not exist "%WFAS_SOURCE%\WFAS_Calculations.addin" echo ERROR: new Bootstrap manifest missing
+if not exist "%WFAS_SOURCE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" echo ERROR: Bootstrap DLL missing
+if not exist "%WFAS_SOURCE%\WFAS_Calculations\seed.zip" echo ERROR: seed package missing
+if not exist "%WFAS_SOURCE%\WFAS_Calculations\seed-release.txt" echo ERROR: seed descriptor missing
+if not exist "%WFAS_DEST%\WFAS_Calculations.addin" echo STOP: no existing user manifest; use clean-install guide
+if not exist "%WFAS_PLUGIN%\WFAS.Calculations.Loader.dll" echo STOP: legacy Loader missing; manual review required
+if not exist "%WFAS_PLUGIN%\WFAS.Calculations.Core.dll" echo STOP: legacy Core missing; manual review required
+if exist "%WFAS_PLUGIN%\WFAS.Calculations.Bootstrap.dll" echo STOP: Bootstrap already installed; do not migrate twice
+if exist "%WFAS_PLUGIN%\seed.zip" echo STOP: seed already exists; do not overwrite
+if exist "%WFAS_PLUGIN%\seed-release.txt" echo STOP: seed descriptor already exists; do not overwrite
+if exist "%WFAS_BACKUP%" echo STOP: legacy manifest backup already exists
+if exist "%WFAS_STAGE%" echo STOP: staging folder already exists
+if exist "%LOCALAPPDATA%\WFAS\Update21\WFAS_Calculations\%WFAS_YEAR%" echo STOP: Update 2.1 store already exists
+if exist "%PROGRAMDATA%\Autodesk\Revit\Addins\%WFAS_YEAR%\WFAS_Calculations.addin" echo STOP: global addin manifest exists; user/global installations must not be mixed
+findstr /c:"WFAS.Calculations.Loader.dll" "%WFAS_DEST%\WFAS_Calculations.addin"
+findstr /c:"WFAS.Calculations.App" "%WFAS_DEST%\WFAS_Calculations.addin"
+REM END PREFLIGHT
+
+Confirm that both findstr commands found the legacy Loader path and legacy App class, and that no STOP/ERROR was printed. If the manifest differs, stop and request a reviewed migration; do not guess.
+
+REM BEGIN STAGE
+mkdir "%WFAS_STAGE%"
+mkdir "%WFAS_STAGE%\WFAS_Calculations"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations.addin" "%WFAS_STAGE%\WFAS_Calculations.addin"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" "%WFAS_STAGE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations\seed.zip" "%WFAS_STAGE%\WFAS_Calculations\seed.zip"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations\seed-release.txt" "%WFAS_STAGE%\WFAS_Calculations\seed-release.txt"
+REM END STAGE
+
+Confirm "1 file(s) copied" after each copy. If any copy fails, stop before activation.
+
+REM BEGIN ACTIVATE
+move "%WFAS_STAGE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" "%WFAS_PLUGIN%\WFAS.Calculations.Bootstrap.dll"
+move "%WFAS_STAGE%\WFAS_Calculations\seed.zip" "%WFAS_PLUGIN%\seed.zip"
+move "%WFAS_STAGE%\WFAS_Calculations\seed-release.txt" "%WFAS_PLUGIN%\seed-release.txt"
+move "%WFAS_DEST%\WFAS_Calculations.addin" "%WFAS_BACKUP%"
+move "%WFAS_STAGE%\WFAS_Calculations.addin" "%WFAS_DEST%\WFAS_Calculations.addin"
+rmdir "%WFAS_STAGE%\WFAS_Calculations"
+rmdir "%WFAS_STAGE%"
+dir "%WFAS_DEST%\WFAS_Calculations.addin"
+dir "%WFAS_PLUGIN%\WFAS.Calculations.Bootstrap.dll"
+REM END ACTIVATE
+
+The new .addin manifest is moved last. The previous manifest is preserved as .legacy.bak (not as a .addin file, so Revit will not load it). The old Loader/Core DLLs remain in place and are not overwritten or deleted. Start Revit __REVIT_YEAR__. Bootstrap verifies the seed and transfers startup to the selected Loader.
+
+If the new startup fails before acceptance, close Revit. Move the current WFAS_Calculations.addin to WFAS_Calculations.addin.bootstrap.bak, then move WFAS_Calculations.addin.legacy.bak back to WFAS_Calculations.addin. Do not remove Bootstrap/seed files or the Update21 store until the failure has been diagnosed.
