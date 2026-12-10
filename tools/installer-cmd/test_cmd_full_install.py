@@ -45,6 +45,9 @@ def main(archive,year,version):
                        "HotUpdate=not included","EmployeeRollout=false","EmployeeScripts=none"):
             require(marker in build,"build marker "+marker)
         require((package/"revit_version.txt").read_text(encoding="ascii").strip()==year,"target Revit year")
+        readme=(package/"README-RU.txt").read_text(encoding="utf-8-sig")
+        require(f"Revit{year}\\WFAS_Calculations" in readme,"README has exact target year")
+        require("__REVIT_YEAR__" not in readme,"README has no unresolved year token")
         sums={}
         for row in (package/"SHA256SUMS.txt").read_text(encoding="ascii").splitlines():
             digest,rel=row.split("|",1);rel=rel.replace("\\","/")
