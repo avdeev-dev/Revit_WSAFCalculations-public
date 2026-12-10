@@ -14,3 +14,7 @@ Alpha/Stable branches and channels are cancelled. Use one main and one release s
 ## Update 3 first-install gap
 
 The Update3 Bootstrap adapter, packer and package verifier are present, but the tools/update3 directory does not yet contain CMD-INSTALL-RU.txt or build-first-install.ps1, and no separate Update3 first-install workflow exists for Calculations. The current 4/4 CI run validates the Update2 candidate build only. This is a blocking implementation gap before Update3 employee rollout.
+
+## ToolsRegistry integration — 2026-12-10
+
+WFAS_Calculations now vendors the shared WFAS.ToolsRegistry ToolRegistry.cs source from public Core commit a005a36d02d9182dd7ec948b287088785da3b0ed. The product catalog classifies Basic, Model, Check, Network, Demand and Smart as Stable; Update as Service; the legacy Developer/VersionCommand UI as Retired. The old Alpha-only Developer button and VersionCommand implementation were removed. The product Loader uses the Work mode visibility contract. This is a candidate implementation; the four-year build CI is running, and live Revit acceptance remains pending.
