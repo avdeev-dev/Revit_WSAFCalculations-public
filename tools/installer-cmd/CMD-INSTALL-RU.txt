@@ -1,4 +1,4 @@
-WFAS_Calculations 0.6.8 — CMD full-install first-install candidate
+WFAS_Calculations 0.6.8 — CMD full-install candidate (first installation)
 
 Назначение: полная первоначальная установка WFAS_Calculations. Этот комплект НЕ устанавливает Update 3 Bootstrap и НЕ включает Hot Update Simple. Для обновления несовместимых файлов Revit должен быть закрыт.
 Открой обычный CMD без прав администратора. Закрой все процессы Revit. Вводи команды ниже ПО ОДНОЙ СТРОКЕ. Не вставляй весь документ как одну строку.
