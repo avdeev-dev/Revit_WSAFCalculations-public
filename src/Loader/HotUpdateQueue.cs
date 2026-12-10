@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Events;
 using WFAS.HotUpdate;
 
 namespace WFAS.Calculations
