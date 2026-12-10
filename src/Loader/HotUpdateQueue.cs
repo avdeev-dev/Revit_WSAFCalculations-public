@@ -136,7 +136,7 @@ namespace WFAS.Calculations
         }
         static bool SafeIdle(UIApplication ui)
         {
-            if(ui==null||Process.GetProcessesByName("Revit").Length!=1)return false;
+            if(ui==null||System.Diagnostics.Process.GetProcessesByName("Revit").Length!=1)return false;
             var doc=ui.ActiveUIDocument==null?null:ui.ActiveUIDocument.Document;
             if(doc!=null&&doc.IsModifiable)return false;
             if(System.Windows.Forms.Application.OpenForms.Cast<System.Windows.Forms.Form>().Any(x=>x.Visible))return false;
