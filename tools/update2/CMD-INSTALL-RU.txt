@@ -1,0 +1,59 @@
+WFAS_Calculations 0.6.8 — CMD first installation (Stable default)
+Revit __REVIT_YEAR__
+
+This is a manual CMD guide, not an executable installer. It installs the Update 2.1 Bootstrap migration package. It contains no BAT/CMD script, PowerShell, EXE, Git, GitHub CLI or SDK dependency on the employee workstation.
+
+Close all Revit processes. Open ordinary cmd.exe (no elevation). Enter each command below separately, one line at a time. Never paste the whole guide as one command. If any STOP/ERROR appears or a copy/move fails, stop and do not continue.
+
+Only change WFAS_ROOT to the IT-controlled read-only network share. Do not change the Revit year or product path.
+The server folder must contain the complete contents of MIGRATION_STABLE_DEFAULT from this exact Revit-year artifact.
+
+REM BEGIN CMD
+set "WFAS_YEAR=__REVIT_YEAR__"
+set "WFAS_ROOT=\\SERVER\WFAS\InitialInstall"
+set "WFAS_SOURCE=%WFAS_ROOT%\Revit%WFAS_YEAR%\WFAS_Calculations\MIGRATION_STABLE_DEFAULT"
+set "WFAS_DEST=%APPDATA%\Autodesk\Revit\Addins\%WFAS_YEAR%"
+set "WFAS_STAGE=%WFAS_DEST%\.WFAS_CMD_Calculations_%WFAS_YEAR%"
+REM END CMD
+
+REM BEGIN PREFLIGHT
+if not exist "%WFAS_SOURCE%\WFAS_Calculations.addin" echo ERROR: Bootstrap addin manifest missing
+if not exist "%WFAS_SOURCE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" echo ERROR: Bootstrap DLL missing
+if not exist "%WFAS_SOURCE%\WFAS_Calculations\seed.zip" echo ERROR: seed package missing
+if not exist "%WFAS_SOURCE%\WFAS_Calculations\seed-release.txt" echo ERROR: seed descriptor missing
+if exist "%WFAS_DEST%\WFAS_Calculations.addin" echo STOP: user addin manifest already exists; use migration guide only for a legacy install
+if exist "%WFAS_DEST%\WFAS_Calculations" echo STOP: user product folder already exists; do not overwrite
+if exist "%PROGRAMDATA%\Autodesk\Revit\Addins\%WFAS_YEAR%\WFAS_Calculations.addin" echo STOP: global addin manifest exists
+if exist "%PROGRAMDATA%\Autodesk\Revit\Addins\%WFAS_YEAR%\WFAS_Calculations" echo STOP: global product folder exists
+if exist "%LOCALAPPDATA%\WFAS\Update21\WFAS_Calculations\%WFAS_YEAR%" echo STOP: Update 2.1 store already exists
+if exist "%WFAS_STAGE%" echo STOP: staging folder already exists
+REM END PREFLIGHT
+
+Check that preflight printed no STOP/ERROR. Inspect the target year and candidate version before continuing:
+type "%WFAS_SOURCE%\BUILD_INFO.txt"
+
+REM BEGIN INSTALL
+if not exist "%WFAS_DEST%" mkdir "%WFAS_DEST%"
+mkdir "%WFAS_STAGE%"
+mkdir "%WFAS_STAGE%\WFAS_Calculations"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations.addin" "%WFAS_STAGE%\WFAS_Calculations.addin"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" "%WFAS_STAGE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations\seed.zip" "%WFAS_STAGE%\WFAS_Calculations\seed.zip"
+copy /b "%WFAS_SOURCE%\WFAS_Calculations\seed-release.txt" "%WFAS_STAGE%\WFAS_Calculations\seed-release.txt"
+REM END INSTALL
+
+After each copy, confirm CMD reports "1 file(s) copied". If any copy failed, stop. Do not activate the manifest.
+
+REM BEGIN ACTIVATE
+move "%WFAS_STAGE%\WFAS_Calculations" "%WFAS_DEST%\WFAS_Calculations"
+move "%WFAS_STAGE%\WFAS_Calculations.addin" "%WFAS_DEST%\WFAS_Calculations.addin"
+rmdir "%WFAS_STAGE%"
+dir "%WFAS_DEST%\WFAS_Calculations.addin"
+dir "%WFAS_DEST%\WFAS_Calculations"
+REM END ACTIVATE
+
+The .addin manifest is moved last. Start Revit __REVIT_YEAR__. Bootstrap validates the seed, installs the accepted version into its managed local store and delegates startup to the product Loader. The first run is a migration/startup operation; it is not proof of live acceptance.
+
+Stable is the default channel. Alpha requires a separate administrator opt-in package and must not be copied from this Stable-default folder.
+
+Rollback before successful migration: close Revit and restore only from an IT-approved backup of the previous installation. Do not delete the Update21 store or any unknown files.
