@@ -33,7 +33,9 @@ Copy-Item 'WFAS_Calculations.addin' (Join-Path $payload 'WFAS_Calculations.addin
 $cmdGuide=(Get-Content 'tools/installer-cmd/CMD-INSTALL-RU.txt' -Raw).Replace('__REVIT_YEAR__',$RevitVersion)
 if($cmdGuide.Contains('__REVIT_YEAR__')){throw 'CMD guide Revit year token was not replaced'}
 Set-Content (Join-Path $out 'CMD-INSTALL-RU.txt') $cmdGuide -Encoding utf8
-Copy-Item 'tools/installer-cmd/README-RU.txt' (Join-Path $out 'README-RU.txt')
+$readme=(Get-Content 'tools/installer-cmd/README-RU.txt' -Raw).Replace('__REVIT_YEAR__',$RevitVersion)
+if($readme.Contains('__REVIT_YEAR__')){throw 'README Revit year token was not replaced'}
+Set-Content (Join-Path $out 'README-RU.txt') $readme -Encoding utf8
 Set-Content (Join-Path $out 'revit_version.txt') $RevitVersion -Encoding ascii
 @("Product=WFAS_Calculations","Version=$version","LoaderVersion=$loaderVersion","Revit=$RevitVersion","Commit=$commit",
   "InstallMode=FullInstall CMD","HotUpdate=not included","EmployeeRollout=false","EmployeeScripts=none",
