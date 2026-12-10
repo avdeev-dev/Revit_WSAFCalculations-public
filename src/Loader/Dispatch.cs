@@ -38,8 +38,8 @@ namespace WFAS.Calculations {
    var rows=File.ReadAllLines(ready,Encoding.ASCII);
    if(rows.Length!=3||rows[0]!="WFAS-CALC-HOT-1")throw new InvalidDataException("Некорректное подтверждение версии ядра.");
    Version version;
-   if(!Version.TryParse(rows[1],out version)||version.Revision!=0||
-      AssemblyName.GetAssemblyName(path).Version!=version||Hash(path)!=rows[2])
+   if(!Version.TryParse(rows[1],out version)||version.Revision!=-1||version.Build<0||version.ToString(3)!=rows[1]||
+      AssemblyName.GetAssemblyName(path).Version!=new Version(rows[1]+".0")||Hash(path)!=rows[2])
     throw new InvalidDataException("Контрольная сумма или версия ядра не совпадает.");
   }
   static string PointerValue(string path,string year) {
