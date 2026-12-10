@@ -120,7 +120,7 @@ function Migration([string]$Channel,[string]$Destination){
       "LoaderOrBootstrapChange=full migration with Revit closed") |
       Set-Content (Join-Path $Destination 'BUILD_INFO.txt') -Encoding ascii
     $rows=Get-ChildItem $Destination -File -Recurse | Sort-Object FullName | ForEach-Object {
-        $relative=[IO.Path]::GetRelativePath($Destination,$_.FullName).Replace('/','\\')
+        $relative=[IO.Path]::GetRelativePath($Destination,$_.FullName)
         "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)|$relative"
     }
     $rows | Set-Content (Join-Path $Destination 'SHA256SUMS.txt') -Encoding ascii
