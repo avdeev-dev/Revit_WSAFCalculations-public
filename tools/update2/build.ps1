@@ -5,7 +5,8 @@ $p=Get-Content tools/update2/product.json -Raw | ConvertFrom-Json
 $v=(Get-Content VERSION.txt -Raw).Trim()
 $lv=(Get-Content src/Loader/VERSION.txt -Raw).Trim()
 $commit=$env:GITHUB_SHA
-if($commit -notmatch '^[0-9a-f]{40}if($v -notmatch '^\d+\.\d+\.\d+$' -or $lv -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid product or loader version'}
+if($commit -notmatch '^[0-9a-f]{40}$'){throw 'Invalid source commit'}
+if($v -notmatch '^\d+\.\d+\.\d+$' -or $lv -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid product or loader version'}
 $parsed=[version]$v
 $hot1="$($parsed.Major).$($parsed.Minor).$($parsed.Build+1)"
 $hot2="$($parsed.Major).$($parsed.Minor).$($parsed.Build+2)"
