@@ -18,7 +18,7 @@ if not exist "%WFAS_SOURCE%\BUILD_INFO.txt" echo ERROR: build information missin
 if not exist "%WFAS_SOURCE%\SHA256SUMS.txt" echo ERROR: checksum manifest missing
 if not exist "%WFAS_SOURCE%\CMD-INSTALL-RU.txt" echo ERROR: CMD guide missing
 if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations.addin" echo ERROR: addin manifest missing
-if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\WFAS_Calculations.Bootstrap.dll" echo ERROR: Bootstrap DLL missing
+if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" echo ERROR: Bootstrap DLL missing
 if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed.zip" echo ERROR: seed archive missing
 if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed-release.txt" echo ERROR: seed descriptor missing
 if exist "%LOCALAPPDATA%\WFAS\Update2\WFAS_Calculations\%WFAS_YEAR%" echo STOP: legacy Update2 store
@@ -41,7 +41,7 @@ type "%WFAS_SOURCE%\BUILD_INFO.txt"
 
 Необязательная проверка SHA256 (только если корпоративная политика разрешает штатный certutil.exe). Сравни каждый результат с SHA256SUMS.txt соответствующего комплекта:
 certutil -hashfile "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations.addin" SHA256
-certutil -hashfile "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\WFAS_Calculations.Bootstrap.dll" SHA256
+certutil -hashfile "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" SHA256
 certutil -hashfile "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed.zip" SHA256
 certutil -hashfile "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed-release.txt" SHA256
 
@@ -50,7 +50,7 @@ if not exist "%WFAS_DEST%" mkdir "%WFAS_DEST%"
 mkdir "%WFAS_STAGE%"
 mkdir "%WFAS_STAGE%\WFAS_Calculations"
 copy /b "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations.addin" "%WFAS_STAGE%\WFAS_Calculations.addin"
-copy /b "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\WFAS_Calculations.Bootstrap.dll" "%WFAS_STAGE%\WFAS_Calculations\WFAS_Calculations.Bootstrap.dll"
+copy /b "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" "%WFAS_STAGE%\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll"
 copy /b "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed.zip" "%WFAS_STAGE%\WFAS_Calculations\seed.zip"
 copy /b "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed-release.txt" "%WFAS_STAGE%\WFAS_Calculations\seed-release.txt"
 REM END INSTALL
