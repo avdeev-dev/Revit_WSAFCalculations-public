@@ -20,7 +20,7 @@ Revit 2024–2027
 
 Состав
 - PAYLOAD/WFAS_Calculations.addin
-- PAYLOAD/WFAS_Calculations/WFAS_Calculations.Bootstrap.dll
+- PAYLOAD/WFAS_Calculations/WFAS.Calculations.Bootstrap.dll
 - PAYLOAD/WFAS_Calculations/seed.zip
 - PAYLOAD/WFAS_Calculations/seed-release.txt
 - SHA256SUMS.txt, BUILD_INFO.txt и инструкции.
