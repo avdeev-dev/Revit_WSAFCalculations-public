@@ -24,11 +24,11 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      - name: Build and verify channel-free first-install pilot
+      - name: Build and verify script-free CMD first-install candidate
         shell: pwsh
         run: ./tools/update3/build-first-install.ps1 -RevitVersion '${{ matrix.revit }}'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: WFAS_Calculations-Update3-FirstInstall-Revit${{ matrix.revit }}
+          name: WFAS_Calculations-Update3-CMD-FirstInstall-Revit${{ matrix.revit }}
           path: tasks-output/UPDATE3_FULL_INSTALL/Revit${{ matrix.revit }}/
           if-no-files-found: error
