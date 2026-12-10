@@ -6,7 +6,7 @@ Revit 2024–2027
 
 Размещение на сервере
 Распакуйте содержимое комплекта целиком в:
-  \\SERVER\WFAS\InitialInstall\Revit2024\WFAS_Calculations\
+  \\SERVER\WFAS\InitialInstall\Revit__REVIT_YEAR__\WFAS_Calculations\
 Для других лет используйте соответствующий каталог Revit2025, Revit2026 или Revit2027. Не объединяйте PAYLOAD разных продуктов.
 
 Установка сотрудником
