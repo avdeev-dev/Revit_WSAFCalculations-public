@@ -108,7 +108,11 @@ namespace WFAS.Update.Wpf
             previous=Text("",12,Muted);details.Children.Add(previous);
             root.Children.Add(Section(details));
             rollbackButton=ButtonFor("Вернуться к предыдущей версии");root.Children.Add(rollbackButton);
-            root.Children.Add(Text("Обновления применяются в безопасный момент или при следующем запуске Revit. Закройте окно для горячей активации.",12,Muted));
+            var hotInfo=new StackPanel();
+            hotInfo.Children.Add(Text("Горячее обновление",14,Ink));
+            hotInfo.Children.Add(Text("Совместимое обновление только ядра применяется без перезапуска Revit. Оно запускается в безопасный момент простоя: когда нет активной транзакции, открытых окон WFAS и других операций плагина; окно обновлений должно быть закрыто.",12,Muted));
+            hotInfo.Children.Add(Text("Если проверка совместимости или безопасный момент не подтверждены, пакет откладывается до следующего запуска Revit. Изменения Bootstrap, Loader или контракта всегда требуют закрытого Revit и полной миграции.",12,Muted));
+            root.Children.Add(Section(hotInfo));
             var close=ButtonFor("Закрыть");close.HorizontalAlignment=HorizontalAlignment.Right;root.Children.Add(close);
             Content=new ScrollViewer{Content=root,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
             sourceSelector.SelectionChanged+=(s,e)=>{if(!rendering)sourceDirty=true;folderInput.Visibility=sourceSelector.SelectedItem as string=="Папка"?Visibility.Visible:Visibility.Collapsed;};
