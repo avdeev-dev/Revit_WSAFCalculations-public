@@ -21,6 +21,7 @@ if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations.addin" echo ERROR: addin m
 if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\WFAS.Calculations.Bootstrap.dll" echo ERROR: Bootstrap DLL missing
 if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed.zip" echo ERROR: seed archive missing
 if not exist "%WFAS_SOURCE%\PAYLOAD\WFAS_Calculations\seed-release.txt" echo ERROR: seed descriptor missing
+if exist "%LOCALAPPDATA%\WFAS\Update2\WFAS_Calculations\%WFAS_YEAR%" echo STOP: legacy Update2 store
 if exist "%LOCALAPPDATA%\WFAS\Update3\WFAS_Calculations\%WFAS_YEAR%" echo STOP: existing Update3 store
 if exist "%LOCALAPPDATA%\WFAS\Update21\WFAS_Calculations\%WFAS_YEAR%" echo STOP: legacy Update21 store
 if exist "%WFAS_DEST%\WFAS_Calculations.addin" echo STOP: user addin manifest already exists
