@@ -75,7 +75,9 @@ def main(root,year,channel):
     install_moves=section(install,"REM BEGIN ACTIVATE","REM END ACTIVATE")
     require(install_moves.index("WFAS_Calculations\"") < install_moves.index("WFAS_Calculations.addin\""),"clean install activates manifest last")
     migration_moves=section(migration,"REM BEGIN ACTIVATE","REM END ACTIVATE")
-    require(migration_moves.index("WFAS_Calculations.addin.legacy.bak") < migration_moves.index("WFAS_Calculations.addin\""),"legacy manifest backup precedes Bootstrap manifest")
+    backup_index=migration_moves.index('move "%WFAS_DEST%\\WFAS_Calculations.addin" "%WFAS_BACKUP%"')
+    new_manifest_index=migration_moves.index('move "%WFAS_STAGE%\\WFAS_Calculations.addin" "%WFAS_DEST%\\WFAS_Calculations.addin"')
+    require(backup_index<new_manifest_index,"legacy manifest backup precedes Bootstrap manifest")
     require("WFAS_Calculations.addin.legacy.bak" in migration and "WFAS_Calculations.addin.legacy.bak" not in [p for p in files],"legacy backup is outside .addin scan")
     if channel=="Alpha":
         require(files["WFAS_Calculations/seed-alpha.opt-in"].read_text("ascii").strip()=="Alpha","explicit Alpha opt-in marker")
