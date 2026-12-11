@@ -1,15 +1,17 @@
 ﻿using System;
 using System.Linq;
 using System.Collections.Generic;
-using System.Windows.Forms;
+using System.Windows;
+using System.Windows.Controls;
+using System.Collections.ObjectModel;
+using System.Data;
+using WFAS.Calculations.Ui;
+using MessageBox=System.Windows.MessageBox;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Plumbing;
 using Autodesk.Revit.UI;
 using WFAS.Calculations.Norms;
-using Form=System.Windows.Forms.Form;
-using Label=System.Windows.Forms.Label;
-using Button=System.Windows.Forms.Button;
 namespace WFAS.Calculations {
  [Transaction(TransactionMode.ReadOnly)] public sealed class NetworkCommand:IExternalCommand {
   static long Key(Element e)=>e.Id.Value;
@@ -42,28 +44,60 @@ namespace WFAS.Calculations {
    foreach(var k in tree.Order.Skip(1))if(!virtualEnds.ContainsKey(k)&&(graph[k].Count==1)!=FixtureElement(nodes[k]))throw new ArgumentException("Конец сети не является прибором или прибор не является концом: "+k);
    var fixtures=nodes.Values.Where(FixtureElement).ToList();if(fixtures.Count==0&&virtualEnds.Count==0)throw new ArgumentException("Нет приборов");
    bool drain=system==PipeSystemType.Sanitary;bool hot=system==PipeSystemType.DomesticHotWater;
-   using(var f=new Form{Text="ВКиПТ Расчеты 0.6.3 — сеть",Width=1150,Height=740,MinimumSize=new System.Drawing.Size(700,500),StartPosition=FormStartPosition.CenterParent,AutoScaleMode=AutoScaleMode.Dpi,ShowInTaskbar=false}){
-    var layout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=6,Padding=new System.Windows.Forms.Padding(10)};layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));layout.RowStyles.Add(new RowStyle(SizeType.Percent,25));layout.RowStyles.Add(new RowStyle(SizeType.Percent,25));layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));layout.RowStyles.Add(new RowStyle(SizeType.Percent,55));layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-    var info=new Label{AutoSize=true,Text="СП 30, локальная редакция 1–5. "+system+". Однородная группа потребителей, постоянное P.\nПодтвердите тип каждого семейства по А.1. q0 и P — по А.2 и 5.4; ввод вручную.\nКанализация: только количество и максимальный сброс прибора, без расчётного расхода участков."};layout.Controls.Add(info,0,0);
-    var map=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};map.Columns.Add(new DataGridViewTextBoxColumn{Name="Family",HeaderText="Семейство / тип",ReadOnly=true});map.Columns.Add(new DataGridViewTextBoxColumn{Name="Count",HeaderText="Количество",ReadOnly=true});var choice=new DataGridViewComboBoxColumn{Name="Norm",HeaderText="Тип по А.1"};choice.Items.AddRange(Sp30.Fixtures.Select(x=>(object)x.Name).ToArray());map.Columns.Add(choice);var groups=fixtures.GroupBy(x=>x.GetTypeId().Value).ToList();foreach(var g in groups){int j=map.Rows.Add(doc.GetElement(g.First().GetTypeId())?.Name+" / "+g.First().Name,g.Count());map.Rows[j].Tag=g.ToList();}layout.Controls.Add(map,0,1);
-    var virtualGrid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
-    foreach(var name in new[]{"Элемент / порт","Шаблон / назначение","N приборов","U потребителей","Макс. прибор, л/с","Z, м"})virtualGrid.Columns.Add(name,name);
-    virtualGrid.Columns[0].ReadOnly=true;virtualGrid.Columns[5].ReadOnly=true;virtualGrid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;virtualGrid.MultiSelect=true;
-    foreach(var kv in virtualEnds.OrderBy(x=>x.Value.Owner.Id.Value).ThenBy(x=>x.Value.Id)){var port=kv.Value; int j=virtualGrid.Rows.Add(port.Owner.Id.Value+" / "+port.Id, Candidate(port.Owner),null,null,null,port.Origin.Z*0.3048);virtualGrid.Rows[j].Tag=kv.Key;}
-    var virtualPanel=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2};virtualPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));virtualPanel.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-    var bulk=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,WrapContents=true};
-    var templates=new Dictionary<string,ConsumerTemplate>(StringComparer.OrdinalIgnoreCase);var templateChoice=new System.Windows.Forms.ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=150};
-    var saveTemplate=new Button{Text="Шаблон из строки",AutoSize=true};var applyTemplate=new Button{Text="На выбранные",AutoSize=true};var selectHeight=new Button{Text="Выбрать по Z",AutoSize=true};var tolerance=new System.Windows.Forms.TextBox{Text="0.3",Width=55};
-    Action<Action> safe=action=>{try{virtualGrid.EndEdit();action();}catch(Exception ex){System.Windows.Forms.MessageBox.Show(f,ex.Message,"Нагрузки");}};
-    saveTemplate.Click+=(s,a)=>safe(()=>{var r=virtualGrid.CurrentRow;if(r==null)throw new ArgumentException("Выберите строку с заполненной нагрузкой");var t=ConsumerTemplate.Parse(Convert.ToString(r.Cells[1].Value),Convert.ToString(r.Cells[2].Value),Convert.ToString(r.Cells[3].Value),Convert.ToString(r.Cells[4].Value));if(templates.ContainsKey(t.Name))throw new ArgumentException("Шаблон с таким именем уже существует");templates.Add(t.Name,t);templateChoice.Items.Add(t.Name);templateChoice.SelectedItem=t.Name;});
-    applyTemplate.Click+=(s,a)=>safe(()=>{if(templateChoice.SelectedItem==null)throw new ArgumentException("Выберите шаблон");var rows=virtualGrid.SelectedRows.Cast<DataGridViewRow>().ToArray();if(rows.Length==0)throw new ArgumentException("Выберите подключения");var t=templates[(string)templateChoice.SelectedItem];if(System.Windows.Forms.MessageBox.Show(f,"Заменить нагрузки в выбранных строках: "+rows.Length+"?","Подтверждение",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;foreach(var r in rows){r.Cells[1].Value=t.Name;r.Cells[2].Value=t.N;r.Cells[3].Value=t.U;r.Cells[4].Value=t.Max;} });
-    selectHeight.Click+=(s,a)=>safe(()=>{var r=virtualGrid.CurrentRow;if(r==null)throw new ArgumentException("Выберите опорное подключение");double z=Convert.ToDouble(r.Cells[5].Value);double tol=ConsumerTemplate.Number(tolerance.Text);var rows=virtualGrid.Rows.Cast<DataGridViewRow>().Where(x=>ConsumerTemplate.WithinHeight(Convert.ToDouble(x.Cells[5].Value),z,tol)).ToArray();virtualGrid.ClearSelection();foreach(var x in rows)x.Selected=true;});
-    bulk.Controls.Add(saveTemplate);bulk.Controls.Add(templateChoice);bulk.Controls.Add(applyTemplate);bulk.Controls.Add(new Label{Text="Допуск Z, м",AutoSize=true});bulk.Controls.Add(tolerance);bulk.Controls.Add(selectHeight);virtualPanel.Controls.Add(bulk,0,0);virtualPanel.Controls.Add(virtualGrid,0,1);layout.Controls.Add(virtualPanel,0,2);
-    var inputs=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,WrapContents=true};var q0=new System.Windows.Forms.TextBox{Width=80};var prob=new System.Windows.Forms.TextBox{Width=80};var confirm=new System.Windows.Forms.CheckBox{AutoSize=true,Text="Подтверждаю полноту сети и исходные данные"};var run=new Button{Text="Рассчитать",AutoSize=true};inputs.Controls.Add(new Label{Text="q0, л/с",AutoSize=true});inputs.Controls.Add(q0);inputs.Controls.Add(new Label{Text="P",AutoSize=true});inputs.Controls.Add(prob);inputs.Controls.Add(confirm);inputs.Controls.Add(run);layout.Controls.Add(inputs,0,3);q0.Enabled=prob.Enabled=!drain;
-    var output=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};foreach(var name in new[]{"ID трубы","N","U виртуальные","Макс. прибор, л/с","Q расч., л/с","Статус"})output.Columns.Add(name,name);layout.Controls.Add(output,0,4);
-    Action invalidate=()=>output.Rows.Clear();map.CellValueChanged+=(s,a)=>invalidate();virtualGrid.CellValueChanged+=(s,a)=>invalidate();q0.TextChanged+=(s,a)=>invalidate();prob.TextChanged+=(s,a)=>invalidate();confirm.CheckedChanged+=(s,a)=>invalidate();
-    run.Click+=(s,a)=>{try{map.EndEdit();virtualGrid.EndEdit();output.Rows.Clear();if(!confirm.Checked)throw new ArgumentException("Подтвердите исходные данные");double q=0,p=0;if(!drain&&(!double.TryParse(q0.Text,out q)||!double.TryParse(prob.Text,out p)||!(q>0)||double.IsInfinity(q)||!(p>0&&p<=1)))throw new ArgumentException("Проверьте q0 и P");var loads=new Dictionary<long,double>();foreach(DataGridViewRow row in map.Rows){var norm=Sp30.Fixtures.FirstOrDefault(x=>x.Name==(row.Cells[2].Value as string));if(norm==null)throw new ArgumentException("Не классифицирован прибор");double v=drain?norm.Q0s:hot?norm.Q0Hot:norm.Q0Cold;foreach(var e in (List<Element>)row.Tag)loads.Add(Key(e),v);}var virtualLoads=new Dictionary<long,DemandNetwork.Load>();foreach(DataGridViewRow row in virtualGrid.Rows){var t=ConsumerTemplate.Parse(Convert.ToString(row.Cells[1].Value),Convert.ToString(row.Cells[2].Value),Convert.ToString(row.Cells[3].Value),Convert.ToString(row.Cells[4].Value));virtualLoads.Add((long)row.Tag,new DemandNetwork.Load{N=t.N,U=t.U,Max=t.Max});}var sums=DemandNetwork.AggregateMixed(tree,loads,virtualLoads);foreach(var k in tree.Order.Where(k=>nodes.ContainsKey(k)&&nodes[k] is Pipe)){var l=sums[k];string result="—",status="Требуется методика 5.5/5.7";if(!drain){try{result=DemandNetwork.Water(l.N,p,q,l.Max).ToString("0.###");status="Предварительно";}catch(ArgumentException ex){status=ex.Message;}}int j=output.Rows.Add(k,l.N,l.U,l.Max.ToString("0.###"),result,status);output.Rows[j].Tag=nodes[k].Id;}}catch(Exception ex){output.Rows.Clear();System.Windows.Forms.MessageBox.Show(f,ex.Message,"Расчёт");}};
-    ElementId[] selected=null;var buttons=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill};var select=new Button{Text="Выделить трубы",AutoSize=true};select.Click+=(s,a)=>{selected=output.SelectedRows.Cast<DataGridViewRow>().Select(r=>(ElementId)r.Tag).ToArray();if(selected.Length>0)f.Close();};buttons.Controls.Add(select);var close=new Button{Text="Закрыть",AutoSize=true,DialogResult=DialogResult.Cancel};buttons.Controls.Add(close);layout.Controls.Add(buttons,0,5);f.CancelButton=close;f.Controls.Add(layout);FluentTheme.Apply(f);f.ShowDialog(new WindowWrapper(data.Application.MainWindowHandle));if(selected!=null&&selected.Length>0)ui.Selection.SetElementIds(selected);
+   {
+    var f=new FluentDialog(data.Application.MainWindowHandle,"ВКиПТ Расчеты — сеть "+CalcUi.Version,1200,820,760,560);
+    var layout=CalcUi.Layout(1,0,1.1,1.3,0,2,0);
+    var info=f.Text("СП 30, локальная редакция 1–5. "+system+". Однородная группа потребителей, постоянное P.\nПодтвердите тип каждого семейства по А.1. q0 и P — по А.2 и 5.4; ввод вручную.\nКанализация: только количество и максимальный сброс прибора, без расчётного расхода участков.",12,f.Muted);
+    CalcUi.Put(layout,f.Panel(info),0);
+    var map=new CalcGrid(f,new[]{"Семейство / тип","Количество","Тип по А.1"},false,true);
+    map.ReadOnly(0);map.ReadOnly(1);map.Choice(f,2,"Тип по А.1",Sp30.Fixtures.Select(x=>x.Name).ToArray());
+    var groups=fixtures.GroupBy(x=>x.GetTypeId().Value).ToList();
+    foreach(var g in groups)map.Add(g.ToList(),doc.GetElement(g.First().GetTypeId())?.Name+" / "+g.First().Name,g.Count(),null);
+    CalcUi.Put(layout,map.View,1);
+    var virtualGrid=new CalcGrid(f,new[]{"Элемент / порт","Шаблон / назначение","N приборов","U потребителей","Макс. прибор, л/с","Z, м"},false,true);
+    virtualGrid.ReadOnly(0);virtualGrid.ReadOnly(5);
+    foreach(var kv in virtualEnds.OrderBy(x=>x.Value.Owner.Id.Value).ThenBy(x=>x.Value.Id)){
+        var port=kv.Value;virtualGrid.Add(kv.Key,port.Owner.Id.Value+" / "+port.Id,Candidate(port.Owner),null,null,null,port.Origin.Z*0.3048);
+    }
+    var virtualPanel=CalcUi.Layout(1,0,1);
+    var bulk=new WrapPanel();
+    var templates=new Dictionary<string,ConsumerTemplate>(StringComparer.OrdinalIgnoreCase);
+    var templateNames=new ObservableCollection<string>();var templateChoice=FluentTable.Combo(f,templateNames);templateChoice.Width=160;
+    var saveTemplate=f.MakeButton("Шаблон из строки");var applyTemplate=f.MakeButton("На выбранные");var selectHeight=f.MakeButton("Выбрать по Z");var tolerance=CalcUi.Edit(f,"0.3",65);
+    Action<Action> safe=action=>{try{if(!virtualGrid.Commit())throw new ArgumentException("Завершите редактирование таблицы");action();}catch(Exception ex){MessageBox.Show(f,ex.Message,"Нагрузки",MessageBoxButton.OK,MessageBoxImage.Warning);}};
+    saveTemplate.Click+=(sender,args)=>safe(()=>{
+        var r=virtualGrid.Current;if(r==null)throw new ArgumentException("Выберите строку с заполненной нагрузкой");
+        var t=ConsumerTemplate.Parse(Convert.ToString(CalcGrid.Cell(r,1)),Convert.ToString(CalcGrid.Cell(r,2)),Convert.ToString(CalcGrid.Cell(r,3)),Convert.ToString(CalcGrid.Cell(r,4)));
+        if(templates.ContainsKey(t.Name))throw new ArgumentException("Шаблон с таким именем уже существует");
+        templates.Add(t.Name,t);templateNames.Add(t.Name);templateChoice.SelectedItem=t.Name;
+    });
+    applyTemplate.Click+=(sender,args)=>safe(()=>{
+        if(templateChoice.SelectedItem==null)throw new ArgumentException("Выберите шаблон");
+        var rows=virtualGrid.Selected;if(rows.Length==0)throw new ArgumentException("Выберите подключения");
+        var t=templates[(string)templateChoice.SelectedItem];
+        if(MessageBox.Show(f,"Заменить нагрузки в выбранных строках: "+rows.Length+"?","Подтверждение",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        foreach(var r in rows){CalcGrid.Set(r,1,t.Name);CalcGrid.Set(r,2,t.N);CalcGrid.Set(r,3,t.U);CalcGrid.Set(r,4,t.Max);}
+    });
+    selectHeight.Click+=(sender,args)=>safe(()=>{
+        var r=virtualGrid.Current;if(r==null)throw new ArgumentException("Выберите опорное подключение");
+        double z=Convert.ToDouble(CalcGrid.Cell(r,5));double tol=ConsumerTemplate.Number(tolerance.Text);
+        var rows=virtualGrid.Rows.Where(x=>ConsumerTemplate.WithinHeight(Convert.ToDouble(CalcGrid.Cell(x,5)),z,tol)).ToArray();
+        virtualGrid.ClearSelection();foreach(var x in rows)virtualGrid.Select(x);
+    });
+    bulk.Children.Add(saveTemplate);bulk.Children.Add(templateChoice);bulk.Children.Add(applyTemplate);bulk.Children.Add(f.Text("Допуск Z, м"));bulk.Children.Add(tolerance);bulk.Children.Add(selectHeight);
+    CalcUi.Put(virtualPanel,bulk,0);CalcUi.Put(virtualPanel,virtualGrid.View,1);CalcUi.Put(layout,virtualPanel,2);
+    var inputs=new WrapPanel();var q0=CalcUi.Edit(f,"",80);var prob=CalcUi.Edit(f,"",80);
+    var confirm=f.Check("Подтверждаю полноту сети и исходные данные",false);var run=f.MakeButton("Рассчитать",true);
+    inputs.Children.Add(f.Text("q0, л/с"));inputs.Children.Add(q0);inputs.Children.Add(f.Text("P"));inputs.Children.Add(prob);inputs.Children.Add(confirm);inputs.Children.Add(run);
+    CalcUi.Put(layout,inputs,3);q0.IsEnabled=prob.IsEnabled=!drain;
+    var output=new CalcGrid(f,new[]{"ID трубы","N","U виртуальные","Макс. прибор, л/с","Q расч., л/с","Статус"},true);CalcUi.Put(layout,output.View,4);
+    Action invalidate=()=>output.Clear();
+    map.Changed+=invalidate;virtualGrid.Changed+=invalidate;q0.TextChanged+=(sender,args)=>invalidate();prob.TextChanged+=(sender,args)=>invalidate();confirm.Checked+=(sender,args)=>invalidate();confirm.Unchecked+=(sender,args)=>invalidate();
+    run.Click+=(s,a)=>{try{if(!map.Commit()||!virtualGrid.Commit())throw new ArgumentException("Завершите редактирование таблиц");output.Clear();if(confirm.IsChecked!=true)throw new ArgumentException("Подтвердите исходные данные");double q=0,p=0;if(!drain&&(!double.TryParse(q0.Text,out q)||!double.TryParse(prob.Text,out p)||!(q>0)||double.IsInfinity(q)||!(p>0&&p<=1)))throw new ArgumentException("Проверьте q0 и P");var loads=new Dictionary<long,double>();foreach(var row in map.Rows){var norm=Sp30.Fixtures.FirstOrDefault(x=>x.Name==(CalcGrid.Cell(row,2) as string));if(norm==null)throw new ArgumentException("Не классифицирован прибор");double v=drain?norm.Q0s:hot?norm.Q0Hot:norm.Q0Cold;foreach(var e in (List<Element>)CalcGrid.Identity(row))loads.Add(Key(e),v);}var virtualLoads=new Dictionary<long,DemandNetwork.Load>();foreach(var row in virtualGrid.Rows){var t=ConsumerTemplate.Parse(Convert.ToString(CalcGrid.Cell(row,1)),Convert.ToString(CalcGrid.Cell(row,2)),Convert.ToString(CalcGrid.Cell(row,3)),Convert.ToString(CalcGrid.Cell(row,4)));virtualLoads.Add((long)CalcGrid.Identity(row),new DemandNetwork.Load{N=t.N,U=t.U,Max=t.Max});}var sums=DemandNetwork.AggregateMixed(tree,loads,virtualLoads);foreach(var k in tree.Order.Where(k=>nodes.ContainsKey(k)&&nodes[k] is Pipe)){var l=sums[k];string result="—",status="Требуется методика 5.5/5.7";if(!drain){try{result=DemandNetwork.Water(l.N,p,q,l.Max).ToString("0.###");status="Предварительно";}catch(ArgumentException ex){status=ex.Message;}}output.Add(nodes[k].Id,k,l.N,l.U,l.Max.ToString("0.###"),result,status);}}catch(Exception ex){output.Clear();MessageBox.Show(f,ex.Message,"Расчёт",MessageBoxButton.OK,MessageBoxImage.Warning);}};
+    ElementId[] selected=null;var buttons=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};
+    var select=f.MakeButton("Выделить трубы");select.Click+=(sender,args)=>{selected=output.Selected.Select(r=>(ElementId)CalcGrid.Identity(r)).ToArray();if(selected.Length>0)f.Close();};
+    buttons.Children.Add(select);buttons.Children.Add(CalcUi.Close(f));CalcUi.Put(layout,buttons,5);
+    f.SetBody(layout);f.ShowDialog();if(selected!=null&&selected.Length>0)ui.Selection.SetElementIds(selected);
    }return Result.Succeeded;
   }catch(Exception ex){message=ex.Message;return Result.Failed;}}
  }
