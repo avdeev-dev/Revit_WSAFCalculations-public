@@ -2,7 +2,8 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks><UseWPF>true</UseWPF><LangVersion>latest</LangVersion></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../src/Bootstrap/Update3/UI/*.cs" Link="Update3/%(Filename)%(Extension)" />
+    <Compile Include="../../../src/Core/Ui/*.cs" Link="CalcUi/%(Filename)%(Extension)" />
     <Compile Include="../../../src/Loader/FluentRibbonIcons.cs" Link="FluentRibbonIcons.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net48'"><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[1.0.3]" PrivateAssets="all"/><Reference Include="System.Drawing"/></ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'"><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[1.0.3]" PrivateAssets="all"/><Reference Include="System.Drawing"/><Reference Include="System.Data"/></ItemGroup>
 </Project>

@@ -16,6 +16,38 @@ internal static class Program
             foreach(var nested in Walk<T>(child))yield return nested;
     }
     static byte[] Pixels(BitmapSource image){var b=new byte[image.PixelWidth*image.PixelHeight*4];image.CopyPixels(b,image.PixelWidth*4,0);return b;}
+    static void CalcWindows()
+    {
+        foreach(bool dark in new[]{false,true}){
+            var palette=WFAS.Calculations.Ui.FluentPaletteFactory.Make(dark);
+            var f=new WFAS.Calculations.Ui.FluentDialog(IntPtr.Zero,"Calculation WPF smoke",850,580,600,420,palette);
+            try{
+                var table=new WFAS.Calculations.Ui.CalcGrid(f,new[]{"ID","Тип","Нагрузка"},false,true);
+                table.ReadOnly(0);table.Choice(f,1,"Тип",new[]{"A","B"});
+                table.Add(123L,"one",null,2.0);table.Add(456L,"two","A",3.0);
+                var rows=table.Rows;
+                Check(rows.Length==2&&Convert.ToInt64(WFAS.Calculations.Ui.CalcGrid.Identity(rows[0]))==123L,"WPF row DTO identity "+dark);
+                int changes=0;table.Changed+=()=>changes++;
+                WFAS.Calculations.Ui.CalcGrid.Set(rows[0],1,"B");
+                WFAS.Calculations.Ui.CalcGrid.Set(rows[0],2,5.5);
+                Check(changes>=2&&Convert.ToString(WFAS.Calculations.Ui.CalcGrid.Cell(rows[0],1))=="B"&&Convert.ToDouble(WFAS.Calculations.Ui.CalcGrid.Cell(rows[0],2))==5.5,"WPF edits invalidate prior output "+dark);
+                table.ClearSelection();table.Select(rows[0]);table.Select(rows[1]);
+                Check(table.Selected.Length==2&&table.View.Columns[0].IsReadOnly,"WPF selection and read-only identity "+dark);
+                table.ClearSelection();Check(table.Selected.Length==0,"clear selection "+dark);
+                var input=WFAS.Calculations.Ui.CalcUi.Edit(f,"2,5");
+                Check(WFAS.Calculations.Ui.CalcUi.Number(input,0,10,"test")==2.5,"decimal comma "+dark);
+                input.Text="NaN";bool rejected=false;try{WFAS.Calculations.Ui.CalcUi.Number(input,0,10,"test");}catch(ArgumentException){rejected=true;}
+                Check(rejected,"invalid numeric input denied "+dark);
+                var layout=WFAS.Calculations.Ui.CalcUi.Layout(1,0,1,0);
+                WFAS.Calculations.Ui.CalcUi.Put(layout,f.Check("Подтверждение",false),0);
+                WFAS.Calculations.Ui.CalcUi.Put(layout,table.View,1);
+                WFAS.Calculations.Ui.CalcUi.Put(layout,WFAS.Calculations.Ui.CalcUi.Close(f),2);
+                f.SetBody(layout);
+                Check(table.View.EnableRowVirtualization&&table.View.EnableColumnVirtualization&&f.Content!=null,"native WPF layout and virtualization "+dark);
+                table.Clear();Check(table.Rows.Length==0,"clear results "+dark);
+            }finally{f.Close();}
+        }
+    }
     [STAThread]
     static int Main()
     {
@@ -52,7 +84,8 @@ internal static class Program
             Check(checkedCount==1&&!selector.IsEnabled&&!Find("Установить обновление").IsEnabled&&!Find("Вернуться к предыдущей версии").IsEnabled,"busy locks source/install/rollback");
             Check(Walk<ProgressBar>(window).Single().Visibility==Visibility.Visible,"busy progress");
         }finally{window.Close();}
-        Console.WriteLine("PASS "+checks+" current Update3 UI/icon assertions; no live Revit.");
+        CalcWindows();
+        Console.WriteLine("PASS "+checks+" current Update3 UI/icon/calculation-control assertions; no live Revit.");
         return 0;
     }
 }
