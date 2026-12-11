@@ -32,3 +32,4 @@ jobs:
           name: WFAS_Calculations-Update2-Revit${{ matrix.revit }}
           path: update2-output/Revit${{ matrix.revit }}/
           if-no-files-found: error
+          retention-days: 7
