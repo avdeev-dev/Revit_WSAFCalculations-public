@@ -1,1 +1,0 @@
-using System; using System.Windows.Forms; namespace WFAS.Calculations { internal sealed class WindowWrapper : IWin32Window { public WindowWrapper(IntPtr h){Handle=h;} public IntPtr Handle {get;} } }

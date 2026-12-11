@@ -83,7 +83,7 @@ namespace WFAS.Calculations {
     var run=f.MakeButton("Рассчитать",true);run.IsDefault=true;CalcUi.Put(panel,run,5,0,2);
     var output=CalcUi.Output(f);CalcUi.Put(root,f.Scroll(panel),0);CalcUi.Put(root,output,1);
     var close=CalcUi.Close(f);close.HorizontalAlignment=HorizontalAlignment.Right;CalcUi.Put(root,close,2);
-    combo.SelectionChanged+=(s,e)=>{var it=(Item)combo.SelectedItem;if(it==null)return;for(int j=0;j<4;j++){bool show=j<it.Labels.Length;labels[j].Visibility=boxes[j].Visibility=show?Visibility.Visible:Visibility.Collapsed;if(show){labels[j].Text=it.Labels[j];boxes[j].Text=it.Defaults[j].Replace(".",CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator);}}output.Text="Справочный расчёт. "+Sp30.Edition;};
+    combo.SelectionChanged+=(s,e)=>{var it=(Item)combo.SelectedItem;if(it==null)return;for(int j=0;j<4;j++){bool show=j<it.Labels.Length;labels[j].Visibility=boxes[j].Visibility=show?System.Windows.Visibility.Visible:System.Windows.Visibility.Collapsed;if(show){labels[j].Text=it.Labels[j];boxes[j].Text=it.Defaults[j].Replace(".",CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator);}}output.Text="Справочный расчёт. "+Sp30.Edition;};
     run.Click+=(s,e)=>{try{var it=(Item)combo.SelectedItem;var a=new double[it.Labels.Length];for(int j=0;j<a.Length;j++){if(!double.TryParse(boxes[j].Text.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out a[j])||double.IsNaN(a[j])||double.IsInfinity(a[j]))throw new ArgumentException("Некорректное число: "+it.Labels[j]);}output.Text=it.Run(a);}catch(Exception ex){output.Text="Ошибка: "+ex.Message;}};
     f.SetBody(root);combo.SelectedIndex=0;f.ShowDialog();
    }return Result.Succeeded;
