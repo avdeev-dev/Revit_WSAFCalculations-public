@@ -1,0 +1,2 @@
+# WFAS Calculations native WPF components
+Vendored source from WFAS_Tools public commit be5582f63c47647b32fc8861b4b96c76ba1b2864: FluentDialog, FluentPalette, FluentTable, FluentScroll, StripFluentStyle; namespace and theme adapter changed only. No shared binary, external UI library or WinForms interop. CalcUi/CalcGrid provide local command layouts and row DTO bindings. Modal windows keep Revit HWND ownership.
