@@ -32,7 +32,7 @@ Copy-Item 'tools/update3/WFAS_Calculations.addin' "$stage/WFAS_Calculations.addi
 python tools/update3/test_pack.py
 if($LASTEXITCODE -ne 0){throw 'Update3 packer regression failed'}
 $seedOut=Join-Path $env:RUNNER_TEMP ("WFAS_Update3_Calculations_Seed_"+[guid]::NewGuid().ToString('N'))
-python tools/update3/pack.py --stage $stage --out $seedOut --year ([int]$RevitVersion) --version $version --commit $commit --contract 1
+python tools/update3/pack.py --stage $stage --out $seedOut --year ([int]$RevitVersion) --version $version --commit $commit --contract 2
 if($LASTEXITCODE -ne 0){throw 'Update3 seed producer failed'}
 $payload=Join-Path $out 'PAYLOAD'
 $plugin=Join-Path $payload 'WFAS_Calculations'

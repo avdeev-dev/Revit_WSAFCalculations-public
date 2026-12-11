@@ -44,11 +44,11 @@ def inventory(root):
             result[child.relative_to(root).as_posix()]=child
     return result
 
-def produce(stage,output,year,version,commit,contract=1):
+def produce(stage,output,year,version,commit,contract=2):
     if year not in (2024,2025,2026,2027): raise ValueError("Unsupported Revit year")
     if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)",version) or version=="0.0.0" or any(int(x)>2147483647 for x in version.split(".")):
         raise ValueError("Noncanonical product version")
-    if not re.fullmatch(r"[0-9a-f]{40}",commit) or not 1<=contract<=2147483647: raise ValueError("Commit or contract")
+    if not re.fullmatch(r"[0-9a-f]{40}",commit) or contract!=2: raise ValueError("Commit or contract")
     paths=[validate_path(x) for x in PATHS]
     files=inventory(stage)
     if set(files)!=set(paths): raise ValueError("Unexpected/missing staged files: "+repr(sorted(set(files)^set(paths))))
@@ -97,7 +97,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage",required=True);parser.add_argument("--out",required=True)
     parser.add_argument("--year",type=int,required=True);parser.add_argument("--version",required=True)
-    parser.add_argument("--commit",required=True);parser.add_argument("--contract",type=int,default=1)
+    parser.add_argument("--commit",required=True);parser.add_argument("--contract",type=int,default=2)
     args=parser.parse_args()
     archive,descriptor=produce(args.stage,args.out,args.year,args.version,args.commit,args.contract)
     print(sha(archive.read_bytes()),archive.name);print(sha(descriptor.read_bytes()),descriptor.name)

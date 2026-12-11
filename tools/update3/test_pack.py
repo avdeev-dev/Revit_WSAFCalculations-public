@@ -23,7 +23,7 @@ def run():
         assert a1.read_bytes()==a2.read_bytes() and d1.read_bytes()==d2.read_bytes()
         rows=d1.read_text("ascii").splitlines()
         assert rows[0]=="WFAS-UPDATE-3-RELEASE-1" and rows[1]=="v0.6.8" and rows[2]==commit
-        assert len(rows)==4 and len(rows[3].split("|"))==9
+        assert len(rows)==4 and len(rows[3].split("|"))==9 and rows[3].split("|")[-1]=="2"
         assert "Alpha" not in d1.read_text("ascii") and "Stable" not in d1.read_text("ascii")
         with zipfile.ZipFile(a1) as z:
             assert z.testzip() is None and set(z.namelist())==set(pack.PATHS)|{"SHA256SUMS.txt"}
@@ -34,6 +34,7 @@ def run():
         reject(lambda:pack.produce(bad,base/"bad-out",2024,"0.6.8",commit),"unexpected staged file denied")
         reject(lambda:pack.produce(s1,base/"bad-commit",2024,"0.6.8","not-a-commit"),"invalid commit denied")
         reject(lambda:pack.produce(s1,base/"out1",2024,"0.6.8",commit),"existing output never overwritten")
+        reject(lambda:pack.produce(s1,base/"bad-contract",2024,"0.6.8",commit,1),"obsolete contract denied")
     print("PASS Update3 pack regression suite")
 
 if __name__=="__main__":run()

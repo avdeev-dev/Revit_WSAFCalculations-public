@@ -28,7 +28,7 @@ internal static class Program
             bool export = args.Length == 6 && args[5] == "--export-local-update";
             if (args.Length != 5 && !export) throw new ArgumentException("descriptor archive product year commit");
             var descriptor = UnifiedReleaseDescriptor.Decode(File.ReadAllBytes(args[0]));
-            if (descriptor.Product != args[2] || descriptor.RevitYear != int.Parse(args[3]) || descriptor.Commit != args[4])
+            if (descriptor.Product != args[2] || descriptor.RevitYear != int.Parse(args[3]) || descriptor.Commit != args[4] || descriptor.Contract != 2)
                 throw new InvalidDataException("Descriptor target/source mismatch");
 
             var layout = new PackageLayout("bootstrap/WFAS.Calculations.Bootstrap.dll", "version/WFAS.Calculations.Loader.dll", "version/WFAS.Calculations.Core.dll", "WFAS_Calculations.addin");
@@ -56,6 +56,17 @@ internal static class Program
             Console.WriteLine("PASS built-in assembly identity: Bootstrap " + bootstrap.Version + ", Loader " + loader.Version + ", Core " + core.Version);
             Console.WriteLine("PASS channel-free GitHub and Folder source settings");
             Console.WriteLine("Verified files: " + string.Join(", ", package.Paths));
+            // Exercise the real packaged identity against a synthetic newer Core-only descriptor.
+            var changedHash = descriptor.CoreHash == new string('a',64) ? new string('b',64) : new string('a',64);
+            var candidate = new UnifiedReleaseDescriptor(descriptor.Product, descriptor.RevitYear,
+                new Version(descriptor.Version.Major, descriptor.Version.Minor, descriptor.Version.Build+1),
+                descriptor.Commit, changedHash, descriptor.LoaderHash, changedHash, descriptor.DependencyHash,
+                descriptor.BootstrapHash, descriptor.Contract);
+            if (UnifiedUpdatePolicy.Evaluate(descriptor,candidate,true,true)!=UpdateKind.Hot ||
+                UnifiedUpdatePolicy.Evaluate(descriptor,candidate,true,false)!=UpdateKind.NextStart ||
+                UnifiedUpdatePolicy.Evaluate(descriptor,candidate,false,true)!=UpdateKind.Reject)
+                throw new InvalidDataException("Calculations hot policy regression");
+            Console.WriteLine("PASS Calculations contract 2 permits compatible Core-only hot update");
             if (export) LocalUpdateExport.Create(descriptor, File.ReadAllBytes(args[1]), layout);
             return 0;
         }
