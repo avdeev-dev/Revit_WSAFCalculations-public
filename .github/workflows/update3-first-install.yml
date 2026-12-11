@@ -24,6 +24,15 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - name: Test current Update3 WPF and Fluent ribbon icons
+        shell: pwsh
+        run: |
+          $tf = switch ('${{ matrix.revit }}') { '2024' { 'net48' } '2027' { 'net10.0-windows' } default { 'net8.0-windows' } }
+          dotnet build tools/update3/UiSmoke/UiSmoke.csproj -c Release -f $tf
+          if ($LASTEXITCODE -ne 0) { throw 'Update3 UI build failed' }
+          $dir = "tools/update3/UiSmoke/bin/Release/$tf"
+          if ($tf -eq 'net48') { & "$dir/UiSmoke.exe" } else { dotnet "$dir/UiSmoke.dll" }
+          if ($LASTEXITCODE -ne 0) { throw 'Update3 UI smoke failed' }
       - name: Build and verify script-free CMD first-install candidate
         shell: pwsh
         run: ./tools/update3/build-first-install.ps1 -RevitVersion '${{ matrix.revit }}'
