@@ -60,7 +60,7 @@ jobs:
       - name: Build and verify script-free CMD first-install candidate
         shell: pwsh
         run: ./tools/update3/build-first-install.ps1 -RevitVersion '${{ matrix.revit }}'
-      - name: Verify exact hot-update compatibility with accepted baseline
+      - name: Verify hot-update SHA256 compatibility
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
