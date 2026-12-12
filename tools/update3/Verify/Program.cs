@@ -25,8 +25,9 @@ internal static class Program
     {
         try
         {
-            bool export = args.Length == 6 && args[5] == "--export-local-update";
-            if (args.Length != 5 && !export) throw new ArgumentException("descriptor archive product year commit");
+            bool nextStartTest = args.Length == 7 && args[5] == "--export-next-start-test";
+            bool export = nextStartTest || (args.Length == 6 && args[5] == "--export-local-update");
+            if (args.Length != 5 && !export) throw new ArgumentException("descriptor archive product year commit [export option]");
             var descriptor = UnifiedReleaseDescriptor.Decode(File.ReadAllBytes(args[0]));
             if (descriptor.Product != args[2] || descriptor.RevitYear != int.Parse(args[3]) || descriptor.Commit != args[4] || descriptor.Contract != 2)
                 throw new InvalidDataException("Descriptor target/source mismatch");
@@ -67,6 +68,42 @@ internal static class Program
                 UnifiedUpdatePolicy.Evaluate(descriptor,candidate,false,true)!=UpdateKind.Reject)
                 throw new InvalidDataException("Calculations hot policy regression");
             Console.WriteLine("PASS Calculations contract 2 permits compatible Core-only hot update");
+            if (nextStartTest)
+            {
+                // A synthetic accepted state uses the real pinned non-hot identities.
+                // This exercises policy with the actual candidate, not a mock candidate.
+                using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(args[6]));
+                var pin = json.RootElement;
+                string P(string key) => pin.GetProperty(key).GetString();
+                if (descriptor.Version != new Version(0,7,3) || loader.Version != new Version(0,6,9,0) ||
+                    P("product") != descriptor.Product || P("revit") != descriptor.RevitYear.ToString() ||
+                    P("bootstrap_version") != "3.0.1" || P("loader_version") != "0.6.8" ||
+                    P("bootstrap_sha256") != descriptor.BootstrapHash || P("non_hot_sha256") != descriptor.DependencyHash ||
+                    P("contract") != descriptor.Contract.ToString() || P("loader_sha256") == descriptor.LoaderHash)
+                    throw new InvalidDataException("Next-start test changed unexpected component");
+                var accepted = new UnifiedReleaseDescriptor(descriptor.Product, descriptor.RevitYear,
+                    new Version(0,7,2), P("source_commit"), changedHash, P("loader_sha256"),
+                    changedHash, P("non_hot_sha256"), P("bootstrap_sha256"), descriptor.Contract);
+                if (UnifiedUpdatePolicy.Evaluate(accepted,descriptor,true,true) != UpdateKind.NextStart)
+                    throw new InvalidDataException("Changed Loader must require restart");
+                var staged = new UnifiedVersionState(accepted).Stage(descriptor,true,true);
+                if (staged.PendingKind != UpdateKind.NextStart || !staged.Active.Equals(accepted))
+                    throw new InvalidDataException("Next-start stage changed accepted identity");
+                bool denied=false;
+                try { staged.BeginTrial(descriptor,true,true,false,true); }
+                catch (InvalidOperationException) { denied=true; }
+                if (!denied) throw new InvalidDataException("Changed Loader allowed hot trial");
+                var confirmed=staged.BeginTrial(descriptor,true,true,true,false).Confirm(descriptor);
+                denied=false;
+                try { confirmed.Rollback(accepted,true,false,true); }
+                catch (InvalidOperationException) { denied=true; }
+                if (!denied) throw new InvalidDataException("Changed Loader allowed hot rollback");
+                var rolled=confirmed.Rollback(accepted,true,true,false);
+                var repeated=rolled.Stage(descriptor,true,true).BeginTrial(descriptor,true,true,true,false).Confirm(descriptor);
+                if (!rolled.Active.Equals(accepted) || !repeated.Active.Equals(descriptor) || !repeated.Previous.Equals(accepted))
+                    throw new InvalidDataException("Next-start rollback/reinstall state regression");
+                Console.WriteLine("PASS actual 0.7.3 descriptor: NextStart, hot denied, restart, rollback, repeat (synthetic accepted state with pinned hashes)");
+            }
             if (export) LocalUpdateExport.Create(descriptor, File.ReadAllBytes(args[1]), layout);
             return 0;
         }

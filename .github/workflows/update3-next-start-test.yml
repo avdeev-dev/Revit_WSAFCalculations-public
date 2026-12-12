@@ -1,0 +1,30 @@
+name: WFAS Calculations next-start acceptance test
+on:
+  push:
+    branches: ['dev/unified-development-2.0']
+    paths: ['tools/update3/build-next-start-test.ps1', '.github/workflows/update3-next-start-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  next-start:
+    if: github.ref == 'refs/heads/dev/unified-development-2.0'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project tests/Calculations/Checks.csproj -c Release
+      - name: Build isolated Revit 2024 restart test
+        shell: pwsh
+        run: ./tools/update3/build-next-start-test.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS_Calculations-0.7.3-NEXT_START_TEST-LOCAL_UPDATE-Revit2024
+          path: tasks-output/UPDATE3_LOCAL_UPDATE/Revit2024/
+          if-no-files-found: error
+          retention-days: 7
