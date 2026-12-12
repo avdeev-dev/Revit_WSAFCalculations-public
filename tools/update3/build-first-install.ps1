@@ -29,6 +29,13 @@ Copy-Item $bootstrap "$stage/bootstrap/WFAS.Calculations.Bootstrap.dll"
 Copy-Item $loader "$stage/version/WFAS.Calculations.Loader.dll"
 Copy-Item $core "$stage/version/WFAS.Calculations.Core.dll"
 Copy-Item 'tools/update3/WFAS_Calculations.addin' "$stage/WFAS_Calculations.addin"
+# Hot-test packages carry the exact verified baseline non-hot binaries.
+if($env:WFAS_HOT_BASELINE){
+    python tools/update3/verify_hot_candidate.py --reuse $env:WFAS_HOT_BASELINE $stage 'WFAS_Calculations' $RevitVersion '0.7.0' 'd0f0679fa02b6a2fccfcfde7bf8b91e0146693a0'
+    if($LASTEXITCODE -ne 0){throw 'Pinned baseline reuse rejected'}
+    $bootstrap=Join-Path $stage 'bootstrap/WFAS.Calculations.Bootstrap.dll'
+    $loader=Join-Path $stage 'version/WFAS.Calculations.Loader.dll'
+}
 python tools/update3/test_pack.py
 if($LASTEXITCODE -ne 0){throw 'Update3 packer regression failed'}
 $seedOut=Join-Path $env:RUNNER_TEMP ("WFAS_Update3_Calculations_Seed_"+[guid]::NewGuid().ToString('N'))
