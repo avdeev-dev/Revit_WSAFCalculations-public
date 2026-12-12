@@ -1,0 +1,18 @@
+{
+  "bootstrap_sha256": "0273de0fcfbef501e7aff198e33fab65c463fd358c5b48b3cc204c66abcf12ca",
+  "bootstrap_version": "3.0.1",
+  "contract": "2",
+  "files": {
+    "WFAS.Calculations.Bootstrap.dll": "0273de0fcfbef501e7aff198e33fab65c463fd358c5b48b3cc204c66abcf12ca",
+    "WFAS.Calculations.Loader.dll": "4c972d3086d1e0aa17545487f4041934cf30339833fa4daa23069d60f65d613e"
+  },
+  "loader_sha256": "4c972d3086d1e0aa17545487f4041934cf30339833fa4daa23069d60f65d613e",
+  "loader_version": "0.6.9",
+  "non_hot_sha256": "8a762e5b20b96ed0a6a67f2b828bf6b62e884b9f81c23664a924a808dfdccaf5",
+  "product": "WFAS_Calculations",
+  "revit": "2024",
+  "source_artifact": 16635385342,
+  "source_artifact_sha256": "04d4a9d48147e684f0cfdfdab143b82424efb028993e31448049344db0344a4d",
+  "source_commit": "c5f36613ac36e088383edea7ab5fd6088e2f449d",
+  "source_run": 49017262718
+}
