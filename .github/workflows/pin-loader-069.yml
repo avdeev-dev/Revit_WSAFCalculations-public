@@ -1,0 +1,32 @@
+name: Pin accepted Calculations Loader 0.6.9 (one-time)
+on:
+  push:
+    branches: ['dev/unified-development-2.0']
+    paths: ['.github/workflows/pin-loader-069.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Save accepted Revit 2024 component
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16635385342" --jq .digest)" = "sha256:04d4a9d48147e684f0cfdfdab143b82424efb028993e31448049344db0344a4d"
+          gh run download 49017262718 --repo "$GITHUB_REPOSITORY" --name WFAS_Calculations-0.7.3-NEXT_START_TEST-LOCAL_UPDATE-Revit2024 --dir "$RUNNER_TEMP/accepted"
+          python3 tools/update3/pin_loader_069.py "$RUNNER_TEMP/accepted"
+          git add -f tools/update3/components/Bootstrap-3.0.1/Loader-0.6.9/Revit2024
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(update3): preserve live-accepted Loader 0.6.9 for Revit 2024"
+          git push origin HEAD:refs/heads/dev/unified-development-2.0
