@@ -1,4 +1,4 @@
-WFAS_Calculations 0.7.1 — WFAS Update 3 CMD first-install candidate
+WFAS_Calculations __PLUGIN_VERSION__ — WFAS Update 3 CMD first-install candidate
 Revit 2024–2027
 
 Назначение

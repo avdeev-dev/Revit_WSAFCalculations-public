@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
   calculation-regression:
     name: Engineering calculation regression checks
@@ -47,23 +46,9 @@ jobs:
           $dir = "tools/update3/UiSmoke/bin/Release/$tf"
           if ($tf -eq 'net48') { & "$dir/UiSmoke.exe" } else { dotnet "$dir/UiSmoke.dll" }
           if ($LASTEXITCODE -ne 0) { throw 'Update3 UI smoke failed' }
-      - name: Download pinned Bootstrap 3.0.0 retest inputs
+      - name: Build Core with permanent Bootstrap and Loader pins
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $year = '${{ matrix.revit }}'
-          $baseline = Join-Path $env:RUNNER_TEMP 'wfas-retest-baseline'
-          $target = Join-Path $env:RUNNER_TEMP 'wfas-retest-target'
-          gh run download 48798337381 --repo $env:GITHUB_REPOSITORY --name "WFAS_Calculations-Update3-CMD-FirstInstall-Revit$year" --dir $baseline
-          if ($LASTEXITCODE -ne 0) { throw 'Baseline artifact unavailable' }
-          gh run download 49011673360 --repo $env:GITHUB_REPOSITORY --name "WFAS_Calculations-Update3-CMD-FirstInstall-Revit$year" --dir $target
-          if ($LASTEXITCODE -ne 0) { throw 'Target artifact unavailable' }
-          "WFAS_BOOTSTRAP_BASELINE=$baseline" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "WFAS_BOOTSTRAP_TARGET=$target" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Build Bootstrap 3.0.1 retest pair
-        shell: pwsh
-        run: ./tools/update3/build-bootstrap-retest.ps1 -RevitVersion '${{ matrix.revit }}'
+        run: ./tools/update3/build-first-install.ps1 -RevitVersion '${{ matrix.revit }}'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: WFAS_Calculations-Update3-CMD-FirstInstall-Revit${{ matrix.revit }}
