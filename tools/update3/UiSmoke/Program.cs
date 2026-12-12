@@ -73,9 +73,20 @@ internal static class Program
             Check(Walk<TextBlock>(window).Any(t=>t.Text.Contains("безопасного момента простоя")),"hot update help");
             Check(Walk<TextBlock>(window).Any(t=>t.Text.Contains("Bootstrap")&&t.Text.Contains("полный установочный пакет")),"bootstrap migration help");
             Check(Find("Установить обновление").IsEnabled&&Find("Вернуться к предыдущей версии").IsEnabled,"initial actions");
+            Check(window.WindowStyle==WindowStyle.None&&System.Windows.Shell.WindowChrome.GetWindowChrome(window)!=null,"shared Fluent caption");
+            var scroll=Walk<ScrollViewer>(window).Single();
+            if(!SystemParameters.HighContrast)
+            {
+                scroll.ApplyTemplate();selector.ApplyTemplate();Find("Проверить").ApplyTemplate();
+                Check(scroll.Template.FindName("PART_VerticalScrollBar",scroll) is System.Windows.Controls.Primitives.ScrollBar,"Fluent scroll track");
+                Check(selector.Template.FindName("PART_Popup",selector)!=null,"themed source popup");
+                Check(Find("Проверить").Template.FindName("Frame",Find("Проверить"))!=null,"Fluent button frame");
+            }
             var background=window.Background.ToString();
             Find("Тёмная тема").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Check(darkTheme&&background!=window.Background.ToString()&&Find("Светлая тема")!=null,"theme switch");
+            Check(window.Background.ToString()==scroll.Background.ToString(),"scroll surface follows dark theme");
+            Check(Find("Закрыть").Foreground.ToString()==window.Foreground.ToString(),"footer follows dark theme");
             selector.SelectedItem="Папка";
             Walk<TextBox>(window).Single().Text=@"C:\WFAS\LOCAL_UPDATE";
             Find("Сохранить источник").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
